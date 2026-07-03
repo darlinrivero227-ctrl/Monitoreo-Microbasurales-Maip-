@@ -28,15 +28,29 @@ export function WeeklySummary() {
 
       if (!datos) return;
 
+      const ahora = Math.floor(Date.now() / 1000);
+      const sieteDias = 7 * 24 * 60 * 60;
+      const limite = ahora - sieteDias;
+
       const lecturas = Object.values(datos)
-        .map((item: any) => item.mq135)
-        .filter((valor) => typeof valor === "number");
+        .map((item: any) => ({
+          mq135: item.mq135,
+          timestamp: item.timestamp,
+        }))
+        .filter(
+          (item) =>
+            typeof item.mq135 === "number" &&
+            typeof item.timestamp === "number" &&
+            item.timestamp >= limite
+        );
 
       if (lecturas.length === 0) return;
 
-      const suma = lecturas.reduce((acc, valor) => acc + valor, 0);
-      const promedioCalculado = Math.round(suma / lecturas.length);
-      const maximoCalculado = Math.max(...lecturas);
+      const valores = lecturas.map((item) => item.mq135);
+
+      const suma = valores.reduce((acc, valor) => acc + valor, 0);
+      const promedioCalculado = Math.round(suma / valores.length);
+      const maximoCalculado = Math.max(...valores);
 
       setPromedio(promedioCalculado);
       setPicoMaximo(maximoCalculado);
@@ -46,19 +60,14 @@ export function WeeklySummary() {
       let deteriorado = 0;
       let alto = 0;
 
-      lecturas.forEach((valor) => {
-        if (valor < 800) {
-          limpio++;
-        } else if (valor < 1400) {
-          moderado++;
-        } else if (valor < 2000) {
-          deteriorado++;
-        } else {
-          alto++;
-        }
+      valores.forEach((valor) => {
+        if (valor < 800) limpio++;
+        else if (valor < 1400) moderado++;
+        else if (valor < 2000) deteriorado++;
+        else alto++;
       });
 
-      const total = lecturas.length;
+      const total = valores.length;
 
       setData([
         { name: "Aire limpio", value: Math.round((limpio / total) * 100), color: "hsl(var(--chart-1))" },
@@ -79,16 +88,7 @@ export function WeeklySummary() {
         <div className="h-[200px] w-full mb-6">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
-              <Pie
-                data={data}
-                cx="50%"
-                cy="50%"
-                innerRadius={60}
-                outerRadius={80}
-                paddingAngle={5}
-                dataKey="value"
-                stroke="none"
-              >
+              <Pie data={data} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value" stroke="none">
                 {data.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}
@@ -100,11 +100,7 @@ export function WeeklySummary() {
         <div className="grid grid-cols-2 gap-4 mb-6">
           {data.map((item) => (
             <div key={item.name} className="flex items-center gap-2">
-              <div
-                className="h-3 w-3 rounded-full"
-                style={{ backgroundColor: item.color }}
-              />
-
+              <div className="h-3 w-3 rounded-full" style={{ backgroundColor: item.color }} />
               <div className="flex flex-col">
                 <span className="text-[10px] text-muted-foreground uppercase font-semibold leading-none">
                   {item.name}
@@ -138,3 +134,4 @@ export function WeeklySummary() {
     </Card>
   );
 }
+
