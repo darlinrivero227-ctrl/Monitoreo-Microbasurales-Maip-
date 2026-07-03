@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 
 export function AirQualityHero() {
   const [valorMQ135, setValorMQ135] = useState(0);
+  const [fechaHora, setFechaHora] = useState("Cargando...");
 
   useEffect(() => {
     const lecturaRef = ref(db, "lecturas/actual");
@@ -17,8 +18,9 @@ export function AirQualityHero() {
     onValue(lecturaRef, (snapshot) => {
       const datos = snapshot.val();
 
-      if (datos && datos.mq135) {
-        setValorMQ135(datos.mq135);
+      if (datos) {
+        setValorMQ135(datos.mq135 || 0);
+        setFechaHora(datos.fechaHora || "Sin fecha");
       }
     });
   }, []);
@@ -52,7 +54,7 @@ export function AirQualityHero() {
 
         <div className="mt-6 flex items-center gap-1 text-[10px] text-muted-foreground font-medium uppercase tracking-tighter">
           <Info className="h-3 w-3" />
-          Actualización en tiempo real
+          Última medición: {fechaHora}
         </div>
       </CardContent>
     </Card>
